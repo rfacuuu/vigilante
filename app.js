@@ -320,11 +320,13 @@ function renderCierreSheet() {
         <span class="arq-sub" style="flex:1">total en $</span>
       </div>
     </div>
-    <div class="arq-total"><span>Contado</span><span id="arqTotal">${fmt(contado)}</span></div>
-    <div class="dif ${clase}" id="arqDif"><span>Diferencia</span><span>${txt}</span></div>
-    <div class="row2">
-      <button class="btn ghost" data-close="1">Cancelar</button>
-      <button class="btn primary" id="arqOk">Guardar cierre</button>
+    <div class="sheet-foot">
+      <div class="arq-total"><span>Contado</span><span id="arqTotal">${fmt(contado)}</span></div>
+      <div class="dif ${clase}" id="arqDif"><span>Diferencia</span><span>${txt}</span></div>
+      <div class="row2">
+        <button class="btn ghost" data-close="1">Cancelar</button>
+        <button class="btn primary" id="arqOk">Guardar cierre</button>
+      </div>
     </div>
   `);
 

@@ -229,6 +229,7 @@ body.calc-on .keys{margin-top:0}
   box-shadow:0 -8px 30px rgba(0,0,0,.2);
 }
 .sheet h3{font-size:20px;margin-bottom:12px}
+.sheet-foot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--bg);padding:10px 0 2px;margin-top:6px;box-shadow:0 -10px 14px -10px rgba(0,0,0,.25)}
 .sheet .row2{margin-top:16px}
 
 /* toast */
