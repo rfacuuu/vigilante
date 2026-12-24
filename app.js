@@ -90,7 +90,7 @@ function defaultState() {
   return {
     v: 2,
     caja: { fecha: fechaISO(), abierta: false, apertura: 0, movs: [], cierres: [] },
-    lista: { items: [], hist: [] },
+    lista: { items: [], hist: [], desc: 0, descUsos: {} },
     productos: [],
     faltantes: [],
     checklist: [
@@ -120,6 +120,8 @@ function load() {
     st.lista = Object.assign(base.lista, listaVieja);
     if (!Array.isArray(st.lista.items)) st.lista.items = [];
     if (!Array.isArray(st.lista.hist)) st.lista.hist = [];
+    st.lista.desc = Math.max(0, Number(st.lista.desc) || 0);
+    if (!st.lista.descUsos || typeof st.lista.descUsos !== 'object') st.lista.descUsos = {};
     if (!Array.isArray(st.productos)) st.productos = [];
     if (!Array.isArray(st.faltantes)) st.faltantes = [];
     if (!Array.isArray(st.checklist)) st.checklist = base.checklist;
@@ -216,7 +218,7 @@ function renderCaja() {
       <div class="item ${m.tipo === 'venta' ? 'sale' : 'out'}">
         <div class="grow">
           <div class="t1">${m.tipo === 'venta' ? 'Venta' : 'Egreso'}${m.nota ? ' · ' + esc(m.nota) : ''}</div>
-          <div class="t2">${m.hora} · ${m.medio === 'efectivo' ? 'Efectivo' : 'Transferencia'}</div>
+          <div class="t2">${m.hora} · ${m.medio === 'efectivo' ? 'Efectivo' : 'Transferencia'}${m.desc ? ' · desc. ' + fmt(m.desc) : ''}</div>
         </div>
         <div class="amt">${m.tipo === 'venta' ? '' : '−'}${fmt(m.monto)}</div>
         <button class="x" data-del-mov="${m.id}" aria-label="Borrar movimiento">✕</button>
@@ -453,7 +455,9 @@ function calcTecla(k) {
 }
 
 function listaTotal() { return r2(S.lista.items.reduce((a, i) => a + (Number(i.precio) || 0), 0)); }
-function montoACobrar() { return S.lista.items.length ? listaTotal() : r2(calcVal()); }
+function baseACobrar() { return S.lista.items.length ? listaTotal() : r2(calcVal()); }
+function descuentoAplicado() { return r2(Math.min(Math.max(0, Number(S.lista.desc) || 0), baseACobrar())); }
+function montoACobrar() { return r2(Math.max(0, baseACobrar() - descuentoAplicado())); }
 
 function listaAgregar(precio, nota, prodId) {
   const p = r2(precio);
@@ -497,7 +501,11 @@ function renderCalc() {
   }
 
   const total = montoACobrar();
+  const desc = descuentoAplicado();
   $('#calcTotal').textContent = fmt(total);
+  $('#calcTotalL').textContent = desc
+    ? 'Total ' + fmt(baseACobrar()) + ' − ' + fmt(desc)
+    : 'Total a cobrar';
   const n = S.lista.items.length;
   $('#calcCount').textContent = n ? (n === 1 ? '1 cosa' : n + ' cosas') : 'lo que escribiste';
 }
@@ -511,13 +519,15 @@ function cobrar(medio) {
   const total = montoACobrar();
   if (!total) { toast('Poné un monto o sumá algo'); return; }
 
+  const desc = descuentoAplicado();
   const items = S.lista.items.length
     ? S.lista.items.slice()
     : [{ id: uid(), precio: total, nota: '' }];
   const nota = items.map((i) => i.nota).filter(Boolean).join(', ');
 
-  S.caja.movs.push({ id: uid(), tipo: 'venta', monto: total, medio, nota, items, hora: horaCorta() });
+  S.caja.movs.push({ id: uid(), tipo: 'venta', monto: total, medio, nota, items, desc, hora: horaCorta() });
   S.lista.items = [];
+  S.lista.desc = 0;
   calcReset();
   save();
   render();
@@ -588,6 +598,87 @@ function billetesSugeridos(monto) {
   });
   if (resto > 0) out.push({ d: 'monedas', n: resto });
   return out;
+}
+
+/* ---------- descuento ---------- */
+const DESC_ATAJOS = [500, 1000, 2000, 5000];
+
+function descAtajos() {
+  const usos = S.lista.descUsos || {};
+  const salida = Object.keys(usos)
+    .map((k) => ({ m: Number(k) || 0, n: Number(usos[k]) || 0 }))
+    .filter((x) => x.m > 0 && x.n > 0)
+    .sort((a, b) => b.n - a.n || a.m - b.m)
+    .map((x) => x.m)
+    .slice(0, 4);
+  DESC_ATAJOS.forEach((m) => { if (salida.length < 4 && salida.indexOf(m) < 0) salida.push(m); });
+  return salida.slice(0, 4);
+}
+
+function setDescuento(m) {
+  S.lista.desc = r2(Math.min(Math.max(Number(m) || 0, 0), baseACobrar()));
+  save();
+  renderCalc();
+}
+
+function abrirDescuento() {
+  const base = baseACobrar();
+  if (!base) { toast('Poné un monto o sumá algo'); return; }
+  const desc = descuentoAplicado();
+
+  abrirSheet(`
+    <h3>Descuento</h3>
+    <div class="desc-total"><span>Total</span><b>${fmt(base)}</b></div>
+    <label class="lbl" for="dDesc">Descontás</label>
+    <input class="input big" id="dDesc" inputmode="numeric" placeholder="0" value="${desc ? numTxt(desc) : ''}" autocomplete="off">
+    <div class="chips" id="dChips">
+      ${descAtajos().map((m) => '<button class="chip" data-desc="' + m + '">' + fmt(m) + '</button>').join('')}
+    </div>
+    <label class="lbl" for="dCobro">Cobrás</label>
+    <input class="input big" id="dCobro" inputmode="numeric" value="${numTxt(r2(base - desc))}" autocomplete="off">
+    <p class="muted small">Cambiás uno y el otro se acomoda solo.</p>
+    <button class="btn primary wide" id="dOk">Listo</button>
+    <button class="btn ghost wide" id="dQuitar">Sin descuento</button>
+  `);
+
+  const dDesc = $('#dDesc');
+  const dCobro = $('#dCobro');
+
+  dDesc.addEventListener('input', () => {
+    const d = Math.min(parseMoney(dDesc.value), base);
+    dCobro.value = numTxt(r2(base - d));
+    setDescuento(d);
+  });
+  dCobro.addEventListener('input', () => {
+    const c = Math.min(parseMoney(dCobro.value), base);
+    const d = r2(base - c);
+    dDesc.value = d ? numTxt(d) : '';
+    setDescuento(d);
+  });
+  $('#dChips').addEventListener('click', (e) => {
+    const v = e.target.dataset.desc;
+    if (!v) return;
+    const d = Math.min(Number(v), base);
+    dDesc.value = numTxt(d);
+    dCobro.value = numTxt(r2(base - d));
+    setDescuento(d);
+  });
+  $('#dOk').addEventListener('click', () => {
+    const d = descuentoAplicado();
+    if (d) {
+      const k = Math.round(d);
+      S.lista.descUsos[k] = (Number(S.lista.descUsos[k]) || 0) + 1;
+    }
+    save();
+    cerrarSheet();
+    renderCalc();
+  });
+  $('#dQuitar').addEventListener('click', () => {
+    S.lista.desc = 0;
+    save();
+    cerrarSheet();
+    renderCalc();
+  });
 }
 
 /* ---------- elegir qué es cada monto ---------- */
@@ -904,6 +995,7 @@ function abrirAyuda() {
     <ol class="pasos">
       <li><p><b>Abrí la caja</b> con la plata del arranque.</p></li>
       <li><p><b>Cada venta:</b> tocás “＋ Nueva venta”, escribís el monto o tocás el producto, y “Cobrar efectivo”. Ahí te dice el vuelto.</p></li>
+      <li><p><b>Si hacés un descuento:</b> tocás “Descuento”, ponés cuánto descontás (o cuánto cobrás) y el total y el vuelto se acomodan solos.</p></li>
       <li><p><b>Al final del día:</b> tocás “Cerrar caja”, contás los billetes y te dice si falta o sobra.</p></li>
     </ol>
     <p class="muted small">La calculadora también hace cuentas sueltas: sumás, restás, multiplicás y dividís sin que quede nada en la caja.</p>
@@ -1006,10 +1098,12 @@ function init() {
   });
   $('#btnCobrarEf').addEventListener('click', () => cobrar('efectivo'));
   $('#btnCobrarTr').addEventListener('click', () => cobrar('transferencia'));
+  $('#btnDesc').addEventListener('click', abrirDescuento);
   $('#btnVaciar').addEventListener('click', () => {
-    if (!S.lista.items.length) { calcReset(); renderCalc(); return; }
+    if (!S.lista.items.length) { S.lista.desc = 0; calcReset(); renderCalc(); return; }
     if (!confirm('¿Vaciar la lista?')) return;
     S.lista.items = [];
+    S.lista.desc = 0;
     calcReset();
     save(); renderCalc();
   });
