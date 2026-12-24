@@ -1,0 +1,19 @@
+{
+  "name": "Negocio · caja y turno",
+  "short_name": "Negocio",
+  "description": "Caja, calculadora de compra, productos, vuelto, faltantes, checklist y notas del turno. Funciona sin internet.",
+  "lang": "es-AR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "portrait",
+  "background_color": "#f3efe7",
+  "theme_color": "#0f3d3e",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
