@@ -79,7 +79,7 @@ async function copiar(texto, okMsg) {
 }
 
 /* ---------- estado ---------- */
-const BILLETES = [10000, 2000, 1000, 500, 200, 100, 50, 20, 10];
+const BILLETES = [20000, 10000, 2000, 1000, 500, 200, 100, 50, 20, 10];
 
 function defaultState() {
   return {
@@ -638,7 +638,7 @@ function vueltoCalc() {
 function billetesSugeridos(monto) {
   let resto = Math.round(monto);
   const out = [];
-  [10000, 2000, 1000, 500, 200, 100, 50, 20, 10].forEach((d) => {
+  [20000, 10000, 2000, 1000, 500, 200, 100, 50, 20, 10].forEach((d) => {
     const n = Math.floor(resto / d);
     if (n > 0) { out.push({ d, n }); resto -= n * d; }
   });
