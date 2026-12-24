@@ -243,6 +243,7 @@ body.calc-on .keys{margin-top:0}
 /* cómo se usa */
 .pasos{counter-reset:p;margin:0;padding:0;list-style:none}
 .pasos li{display:flex;gap:12px;margin-bottom:14px;font-size:16px;line-height:1.4}
+.pasos li p{margin:0}
 .pasos li:before{
   counter-increment:p;content:counter(p);
   flex:0 0 30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;

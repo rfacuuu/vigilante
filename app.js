@@ -902,9 +902,9 @@ function abrirAyuda() {
   abrirSheet(`
     <h3>Cómo se usa</h3>
     <ol class="pasos">
-      <li><b>Abrí la caja</b> con la plata del arranque.</li>
-      <li><b>Cada venta:</b> tocás “＋ Nueva venta”, escribís el monto o tocás el producto, y “Cobrar efectivo”. Ahí te dice el vuelto.</li>
-      <li><b>Al final del día:</b> “Contar y cerrar”, contás los billetes y te dice si falta o sobra.</li>
+      <li><p><b>Abrí la caja</b> con la plata del arranque.</p></li>
+      <li><p><b>Cada venta:</b> tocás “＋ Nueva venta”, escribís el monto o tocás el producto, y “Cobrar efectivo”. Ahí te dice el vuelto.</p></li>
+      <li><p><b>Al final del día:</b> tocás “Cerrar caja”, contás los billetes y te dice si falta o sobra.</p></li>
     </ol>
     <p class="muted small">La calculadora también hace cuentas sueltas: sumás, restás, multiplicás y dividís sin que quede nada en la caja.</p>
     <button class="btn primary wide" data-close="1">Entendido</button>
