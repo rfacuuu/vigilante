@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Vigilante">
-<link rel="stylesheet" href="./styles.css?v=8">
+<link rel="stylesheet" href="./styles.css?v=9">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
       <button class="btn green tall wide" id="btnVenta">＋ Nueva venta</button>
       <div class="row2">
         <button class="btn ghost" id="btnEgreso">− Egreso</button>
-        <button class="btn ghost" id="btnCerrar">Contar y cerrar</button>
+        <button class="btn ghost" id="btnCerrar">Cerrar caja</button>
       </div>
 
       <h3 class="h3">Movimientos de hoy</h3>
@@ -77,7 +77,7 @@
 
       <div class="chips scroll" id="calcProds"></div>
 
-      <div class="list" id="calcItems"></div>
+      <div class="list lista-scroll" id="calcItems"></div>
 
       <div class="keys" id="calcKeys">
         <button data-k="C" class="k-fn">C</button>
@@ -103,19 +103,21 @@
 
       <button class="btn ghost wide" id="btnSumar">＋ Sumar a la lista</button>
 
-      <div class="total-bar">
-        <div>
-          <div class="total-l">Total</div>
-          <div class="total-v" id="calcTotal">$0</div>
+      <div class="acciones">
+        <div class="total-bar">
+          <div>
+            <div class="total-l">Total</div>
+            <div class="total-v" id="calcTotal">$0</div>
+          </div>
+          <div class="total-n" id="calcCount"></div>
         </div>
-        <div class="total-n" id="calcCount"></div>
-      </div>
 
-      <div class="row2">
-        <button class="btn green tall" id="btnCobrarEf">Cobrar efectivo</button>
-        <button class="btn ghost tall" id="btnCobrarTr">Transferencia</button>
+        <div class="row2">
+          <button class="btn green tall" id="btnCobrarEf">Cobrar efectivo</button>
+          <button class="btn ghost tall" id="btnCobrarTr">Transferencia</button>
+        </div>
+        <button class="btn link wide" id="btnVaciar">Vaciar la lista</button>
       </div>
-      <button class="btn link wide" id="btnVaciar">Vaciar la lista</button>
     </div>
   </section>
 
@@ -193,6 +195,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script src="./app.js?v=8"></script>
+<script src="./app.js?v=9"></script>
 </body>
 </html>

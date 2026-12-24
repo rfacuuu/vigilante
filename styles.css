@@ -139,12 +139,12 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
 
 /* calculadora */
 .calc-top{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
-.calc-disp{font-size:40px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.calc-op{font-size:15px;color:var(--ink-2);text-align:right;min-height:20px;font-variant-numeric:tabular-nums}
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
+.calc-disp{font-size:34px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc-op{font-size:14px;color:var(--ink-2);text-align:right;min-height:18px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 6px}
 .keys button{
   font:inherit;font-size:24px;font-weight:650;border:1px solid var(--line);background:#fff;
-  border-radius:14px;min-height:60px;cursor:pointer;color:var(--ink);
+  border-radius:14px;min-height:52px;cursor:pointer;color:var(--ink);
 }
 .keys button:active{background:#f1ede4}
 .keys .k-fn{background:#efeae0;color:var(--ink-2);font-size:20px}
@@ -152,10 +152,13 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
 .keys .k-eq{grid-row:span 2;background:var(--primary);color:#fff;border-color:var(--primary);font-size:26px}
 .total-bar{
   display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
-  background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:6px;
+  background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 16px;
 }
+.acciones{position:sticky;bottom:calc(var(--nav-h) + 6px);background:var(--bg);padding:6px 0 0;margin-top:4px;z-index:10}
+.acciones .btn.link{margin-top:0;min-height:36px;font-size:14px}
+.lista-scroll{max-height:132px;overflow:auto}
 .total-l{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
-.total-v{font-size:34px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1}
+.total-v{font-size:30px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1}
 .total-n{font-size:14px;color:var(--ink-2);padding-bottom:6px}
 .aviso{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
