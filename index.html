@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Vigilante">
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./styles.css?v=8">
 </head>
 <body>
 
@@ -181,6 +181,18 @@
 
 <input type="file" accept="image/*" capture="environment" id="fotoInput" hidden>
 
-<script src="./app.js"></script>
+<script>
+/* Si el service worker se actualiza, recargamos una vez para no quedar con archivos viejos. */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    try {
+      if (sessionStorage.getItem('sw-reload')) return;
+      sessionStorage.setItem('sw-reload', '1');
+    } catch (e) { /* sin storage igual recarga */ }
+    location.reload();
+  });
+}
+</script>
+<script src="./app.js?v=8"></script>
 </body>
 </html>

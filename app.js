@@ -1136,7 +1136,7 @@ function init() {
 /* ---------- service worker ---------- */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW', e));
+    navigator.serviceWorker.register('./sw.js').then((r) => r.update()).catch((e) => console.warn('SW', e));
   });
 }
 
