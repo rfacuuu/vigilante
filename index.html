@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Vigilante">
-<link rel="stylesheet" href="./styles.css?v=16">
+<link rel="stylesheet" href="./styles.css?v=17">
 </head>
 <body>
 
@@ -106,12 +106,15 @@
       <div class="acciones">
         <div class="total-bar">
           <div>
-            <div class="total-l">Total a cobrar</div>
+            <div class="total-l" id="calcTotalL">Total a cobrar</div>
             <div class="total-v" id="calcTotal">$0</div>
           </div>
           <div class="total-n">
             <span id="calcCount"></span>
-            <button class="btn link" id="btnVaciar">Vaciar</button>
+            <div class="total-acts">
+              <button class="btn link" id="btnDesc">Descuento</button>
+              <button class="btn link" id="btnVaciar">Vaciar</button>
+            </div>
           </div>
         </div>
 
@@ -197,6 +200,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script src="./app.js?v=16"></script>
+<script src="./app.js?v=17"></script>
 </body>
 </html>
