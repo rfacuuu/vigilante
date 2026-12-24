@@ -703,7 +703,7 @@ function renderTurno() {
   if (SEG === 'faltantes') {
     const c = $('#falList');
     if (!S.faltantes.length) {
-      c.innerHTML = '<div class="empty">Anotá lo que está por acabarse y se lo pasás a Griselda con un toque.</div>';
+      c.innerHTML = '<div class="empty">Anotá lo que está por acabarse y copiás la lista con un toque.</div>';
     } else {
       c.innerHTML = S.faltantes.map((f) => `
         <div class="item ${f.pedido ? 'off' : ''}">
