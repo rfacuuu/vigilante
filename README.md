@@ -4,15 +4,14 @@ App de caja y turno para un local. Se instala en el celular y funciona sin inter
 
 ## Qué trae
 
-- **Caja**: apertura, ventas y egresos (efectivo o transferencia), efectivo esperado y cierre con arqueo contando billetes por denominación, con la diferencia contra lo contado.
-- **Compra**: calculadora de compra con lista de precios, total e historial.
-- **Productos**: nombre, precio y foto, alta rápida y búsqueda. Tocar un producto suma su precio al total.
-- **Vuelto**: cuánto dar de cambio y con qué billetes.
-- **Turno**: faltantes, checklist editable con horarios y notas de traspaso.
+- **Caja**: abrir con el efectivo del arranque, cargar ventas y egresos, efectivo esperado y cierre con arqueo contando billetes por denominación.
+- **Calculadora**: teclado grande para cuentas sueltas (+ − × ÷) y para armar la venta. Cada monto se puede etiquetar con el producto en dos toques. Cobrar en efectivo o transferencia y el vuelto con los billetes justos.
+- **Productos**: nombre, precio y foto. Se tocan desde la calculadora y se suman solos.
+- **Turno**: faltantes, checklist con horarios y notas de traspaso.
 
 ## Cómo se guarda
 
-Los datos quedan en el teléfono (localStorage y IndexedDB), sin servidor y sin cuentas. En el menú de la app hay copiar y restaurar respaldo.
+Los datos quedan en el teléfono (localStorage e IndexedDB), sin servidor y sin cuentas. En el menú de la app hay copiar y restaurar backup.
 
 ## Cómo se publica
 

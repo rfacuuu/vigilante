@@ -4,6 +4,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const KEY = 'negocio-caja-v1';
+const ONB_KEY = 'negocio-onb-v2';
 
 const fmt = (n) => {
   const v = Math.round((Number(n) || 0) * 100) / 100;
@@ -18,6 +19,7 @@ function numTxt(n) {
   return new Intl.NumberFormat('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: 2 }).format(v);
 }
 
+function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function pad2(n) { return String(n).padStart(2, '0'); }
 function fechaISO(d = new Date()) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
@@ -31,6 +33,9 @@ function fechaLinda(iso) {
 function fechaCorta(iso) {
   const [y, m, d] = iso.split('-');
   return d + '/' + m;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function parseMoney(v) {
@@ -57,7 +62,7 @@ function toast(msg) {
   t.textContent = msg;
   t.hidden = false;
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { t.hidden = true; }, 2200);
+  toast._t = setTimeout(() => { t.hidden = true; }, 2400);
 }
 
 async function copiar(texto, okMsg) {
@@ -83,11 +88,10 @@ const BILLETES = [20000, 10000, 2000, 1000, 500, 200, 100, 50, 20, 10];
 
 function defaultState() {
   return {
-    v: 1,
+    v: 2,
     caja: { fecha: fechaISO(), abierta: false, apertura: 0, movs: [], cierres: [] },
-    calc: { items: [], hist: [] },
+    lista: { items: [], hist: [] },
     productos: [],
-    vuelto: { total: '', pago: '' },
     faltantes: [],
     checklist: [
       { id: uid(), hora: '08:00', texto: 'Abrir, prender luces y el cartel', hecho: false },
@@ -109,11 +113,19 @@ function load() {
     if (!raw) return defaultState();
     const d = JSON.parse(raw);
     const base = defaultState();
-    return Object.assign(base, d, {
-      caja: Object.assign(base.caja, d.caja || {}),
-      calc: Object.assign(base.calc, d.calc || {}),
-      vuelto: Object.assign(base.vuelto, d.vuelto || {})
-    });
+    const st = Object.assign(base, d);
+    st.caja = Object.assign(base.caja, d.caja || {});
+    // la versión vieja guardaba la lista de compra en "calc"
+    const listaVieja = d.lista || (d.calc ? { items: d.calc.items || [], hist: d.calc.hist || [] } : {});
+    st.lista = Object.assign(base.lista, listaVieja);
+    if (!Array.isArray(st.lista.items)) st.lista.items = [];
+    if (!Array.isArray(st.lista.hist)) st.lista.hist = [];
+    if (!Array.isArray(st.productos)) st.productos = [];
+    if (!Array.isArray(st.faltantes)) st.faltantes = [];
+    if (!Array.isArray(st.checklist)) st.checklist = base.checklist;
+    if (!Array.isArray(st.caja.movs)) st.caja.movs = [];
+    if (!Array.isArray(st.caja.cierres)) st.caja.cierres = [];
+    return st;
   } catch (e) {
     console.warn('No se pudo leer lo guardado', e);
     return defaultState();
@@ -146,7 +158,6 @@ function render() {
   if (TAB === 'caja') renderCaja();
   if (TAB === 'calc') renderCalc();
   if (TAB === 'prod') renderProductos();
-  if (TAB === 'vuelto') renderVuelto();
   if (TAB === 'turno') renderTurno();
 }
 
@@ -175,7 +186,7 @@ function movsDe(tipo) { return S.caja.movs.filter((m) => !tipo || m.tipo === tip
 function suma(arr) { return arr.reduce((a, m) => a + (Number(m.monto) || 0), 0); }
 function ventasEfectivo() { return suma(S.caja.movs.filter((m) => m.tipo === 'venta' && m.medio === 'efectivo')); }
 function egresosEfectivo() { return suma(S.caja.movs.filter((m) => m.tipo === 'egreso' && m.medio === 'efectivo')); }
-function cajaEsperado() { return (Number(S.caja.apertura) || 0) + ventasEfectivo() - egresosEfectivo(); }
+function cajaEsperado() { return r2((Number(S.caja.apertura) || 0) + ventasEfectivo() - egresosEfectivo()); }
 
 function renderCaja() {
   const abierta = S.caja.abierta;
@@ -183,23 +194,22 @@ function renderCaja() {
   $('#cajaCerrada').hidden = abierta;
 
   if (!abierta) {
-    $('#aperturaInput').value = S.caja.apertura ? String(S.caja.apertura) : '';
+    $('#aperturaInput').value = S.caja.apertura ? numTxt(S.caja.apertura) : '';
     renderCierres();
     return;
   }
 
   const ventas = movsDe('venta');
   const egresos = movsDe('egreso');
-  $('#kApertura').textContent = fmt(S.caja.apertura);
-  $('#kVentas').textContent = fmt(suma(ventas));
-  $('#kVentasDet').textContent = ventas.length + (ventas.length === 1 ? ' operación' : ' operaciones');
-  $('#kEgresos').textContent = fmt(suma(egresos));
+  const ventasTr = suma(ventas.filter((m) => m.medio !== 'efectivo'));
   $('#kEsperado').textContent = fmt(cajaEsperado());
+  $('#kResumen').textContent = 'Apertura ' + fmt(S.caja.apertura) + ' · Ventas ' + fmt(suma(ventas)) +
+    (ventasTr ? ' (transfer. ' + fmt(ventasTr) + ')' : '') + ' · Egresos ' + fmt(suma(egresos));
 
   const cont = $('#movs');
   const movs = S.caja.movs.slice().reverse();
   if (!movs.length) {
-    cont.innerHTML = '<div class="empty">Todavía no hay movimientos. Cargá la primera venta con “+ Venta”.</div>';
+    cont.innerHTML = '<div class="empty">Todavía no hay movimientos. Cargá la primera venta con “＋ Nueva venta”.</div>';
   } else {
     cont.innerHTML = movs.map((m) => `
       <div class="item ${m.tipo === 'venta' ? 'sale' : 'out'}">
@@ -212,14 +222,8 @@ function renderCaja() {
       </div>`).join('');
   }
 
-  const hoy = S.caja.cierres.filter((c) => c.fecha === S.caja.fecha);
-  $('#cierresHoy').innerHTML = hoy.length
-    ? '<h3 class="h3">Cierre de hoy</h3>' + hoy.map(cierreHTML).join('')
-    : '';
-}
-
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hoy = (S.caja.cierres || []).filter((c) => c.fecha === S.caja.fecha);
+  cont.innerHTML += hoy.length ? '<h3 class="h3">Cierre de hoy</h3>' + hoy.map(cierreHTML).join('') : '';
 }
 
 function cierreHTML(c) {
@@ -229,14 +233,14 @@ function cierreHTML(c) {
   return `<div class="card">
     <div class="t2 muted">${fechaCorta(c.fecha)} · cerrada ${c.hora}</div>
     <div class="arq-total"><span>Contado</span><span>${fmt(c.contado)}</span></div>
-    <div class="t2 muted">Esperado ${fmt(c.esperado)} · apertura ${fmt(c.apertura)} · ventas efectivo ${fmt(c.ventasEfectivo)} · egresos ${fmt(c.egresosEfectivo)}</div>
+    <div class="t2 muted">Esperado ${fmt(c.esperado)} · ventas efectivo ${fmt(c.ventasEfectivo)} · egresos ${fmt(c.egresosEfectivo)}</div>
     <div class="dif ${clase}"><span>Diferencia</span><span>${txt}</span></div>
   </div>`;
 }
 
 function renderCierres() {
   const cont = $('#cierresPrevios');
-  const prev = S.caja.cierres.slice().reverse().slice(0, 8);
+  const prev = (S.caja.cierres || []).slice().reverse().slice(0, 8);
   if (!prev.length) { cont.innerHTML = ''; return; }
   cont.innerHTML = '<h3 class="h3">Cierres guardados</h3>' + prev.map(cierreHTML).join('');
 }
@@ -246,39 +250,29 @@ function abrirCaja() {
   S.caja = { fecha: fechaISO(), abierta: true, apertura: monto, movs: [], cierres: S.caja.cierres || [] };
   save();
   render();
-  toast('Caja abierta');
+  toast('Caja abierta con ' + fmt(monto));
 }
 
-function sheetMovimiento(tipo) {
+/* ---------- egreso ---------- */
+function sheetEgreso() {
   abrirSheet(`
-    <h3>${tipo === 'venta' ? 'Nueva venta' : 'Nuevo egreso'}</h3>
-    <label class="lbl" for="mvMonto">Monto</label>
-    <input class="input big" id="mvMonto" inputmode="decimal" placeholder="0" autocomplete="off">
-    <label class="lbl" for="mvNota">${tipo === 'venta' ? 'Qué se vendió (opcional)' : 'En qué se fue (opcional)'}</label>
-    <input class="input" id="mvNota" autocomplete="off" placeholder="${tipo === 'venta' ? 'Ej: dos cervezas' : 'Ej: hielo'}">
-    <label class="lbl">Cómo</label>
-    <div class="chips" id="mvMedio">
-      <button class="chip on" data-medio="efectivo">Efectivo</button>
-      <button class="chip" data-medio="transferencia">Transferencia</button>
-    </div>
+    <h3>Nuevo egreso</h3>
+    <label class="lbl" for="egMonto">Monto</label>
+    <input class="input big" id="egMonto" inputmode="numeric" placeholder="0" autocomplete="off">
+    <label class="lbl" for="egNota">En qué se fue</label>
+    <input class="input" id="egNota" placeholder="Ej: hielo" autocomplete="off">
     <div class="row2">
       <button class="btn ghost" data-close="1">Cancelar</button>
-      <button class="btn ${tipo === 'venta' ? 'green' : 'red'}" id="mvOk">${tipo === 'venta' ? 'Cargar venta' : 'Cargar egreso'}</button>
+      <button class="btn red" id="egOk">Cargar egreso</button>
     </div>
   `);
-  let medio = 'efectivo';
-  $$('#mvMedio .chip').forEach((c) => c.addEventListener('click', () => {
-    medio = c.dataset.medio;
-    $$('#mvMedio .chip').forEach((x) => x.classList.toggle('on', x === c));
-    $$('#mvMedio .chip').forEach((x) => { x.style.background = x.classList.contains('on') ? 'var(--primary)' : '#fff'; x.style.color = x.classList.contains('on') ? '#fff' : 'var(--ink)'; });
-  }));
-  $('#mvMonto').focus();
-  $('#mvOk').addEventListener('click', () => {
-    const monto = parseMoney($('#mvMonto').value);
+  $('#egMonto').focus();
+  $('#egOk').addEventListener('click', () => {
+    const monto = parseMoney($('#egMonto').value);
     if (!monto) { toast('Poné un monto'); return; }
-    S.caja.movs.push({ id: uid(), tipo, monto, medio, nota: $('#mvNota').value.trim(), hora: horaCorta() });
+    S.caja.movs.push({ id: uid(), tipo: 'egreso', monto, medio: 'efectivo', nota: $('#egNota').value.trim(), hora: horaCorta() });
     save(); cerrarSheet(); render();
-    toast(tipo === 'venta' ? 'Venta cargada' : 'Egreso cargado');
+    toast('Egreso cargado');
   });
 }
 
@@ -295,7 +289,7 @@ function abrirCierre() {
 function arqueoTotal() {
   let t = Number(arqueo.monedas) || 0;
   BILLETES.forEach((d) => { t += d * (Number(arqueo[d]) || 0); });
-  return t;
+  return r2(t);
 }
 
 function renderCierreSheet() {
@@ -306,22 +300,22 @@ function renderCierreSheet() {
   const txt = Math.abs(dif) < 0.01 ? 'Cuadra justo' : (dif > 0 ? 'Sobra ' + fmt(dif) : 'Falta ' + fmt(-dif));
 
   abrirSheet(`
-    <h3>Cerrar caja y contar</h3>
-    <div class="muted small">Efectivo esperado según los movimientos: <b>${fmt(esperado)}</b></div>
-    <div style="margin-top:12px">
+    <h3>Contar y cerrar</h3>
+    <div class="muted small">Efectivo esperado: <b>${fmt(esperado)}</b>. Contá los billetes y monedas que hay en la caja.</div>
+    <div style="margin-top:10px">
       ${BILLETES.map((d) => `
         <div class="arq-row">
           <span class="arq-den">${fmt(d)}</span>
           <div class="stepper">
             <button data-dec="${d}" aria-label="Restar">−</button>
-            <input class="arq-in" data-cnt="${d}" inputmode="numeric" value="${arqueo[d] || ''}" placeholder="0">
+            <input class="arq-in" data-cnt="${d}" inputmode="numeric" value="${arqueo[d] || ''}" placeholder="0" aria-label="Cantidad de ${fmt(d)}">
             <button data-inc="${d}" aria-label="Sumar">+</button>
           </div>
           <span class="arq-sub" id="sub-${d}">${fmt(d * (arqueo[d] || 0))}</span>
         </div>`).join('')}
       <div class="arq-row">
         <span class="arq-den">Monedas</span>
-        <input class="arq-in" id="arqMonedas" inputmode="decimal" value="${arqueo.monedas || ''}" placeholder="0" style="width:120px;flex:0 0 120px;text-align:left">
+        <input class="arq-in" id="arqMonedas" inputmode="decimal" value="${arqueo.monedas || ''}" placeholder="0" style="width:120px;flex:0 0 120px;text-align:left" aria-label="Monedas">
         <span class="arq-sub" style="flex:1">total en $</span>
       </div>
     </div>
@@ -381,7 +375,7 @@ function guardarCierre() {
     egresosTotal: suma(movsDe('egreso')),
     esperado,
     contado,
-    diferencia: Math.round((contado - esperado) * 100) / 100,
+    diferencia: r2(contado - esperado),
     conteo: Object.assign({}, arqueo),
     movs: S.caja.movs.slice()
   };
@@ -392,66 +386,250 @@ function guardarCierre() {
   save();
   cerrarSheet();
   render();
-  toast('Cierre guardado');
+  toast('Cierre guardado · ' + (Math.abs(cierre.diferencia) < 0.01 ? 'cuadra justo' : (cierre.diferencia > 0 ? 'sobra ' + fmt(cierre.diferencia) : 'falta ' + fmt(-cierre.diferencia))));
 }
 
-/* ---------- calculadora de compra ---------- */
-function calcTotal() { return S.calc.items.reduce((a, i) => a + (Number(i.precio) || 0), 0); }
+/* ---------- calculadora ---------- */
+const CALC = { entry: '0', acc: null, op: null, fresh: true };
+
+function calcVal() { const n = parseFloat(CALC.entry); return isFinite(n) ? n : 0; }
+
+function calcReset() { CALC.entry = '0'; CALC.acc = null; CALC.op = null; CALC.fresh = true; }
+
+function fmtEntry() {
+  let e = CALC.entry;
+  if (!e || e === '-') return '0';
+  const neg = e.startsWith('-');
+  if (neg) e = e.slice(1);
+  const [i, dec] = e.split('.');
+  const ii = nfInt.format(Number(i || '0'));
+  return (neg ? '−' : '') + ii + (e.includes('.') ? ',' + (dec || '') : '');
+}
+
+function aplicar(a, b, op) {
+  if (op === '+') return a + b;
+  if (op === '−') return a - b;
+  if (op === '×') return a * b;
+  if (op === '÷') return b ? a / b : 0;
+  return b;
+}
+
+function calcTecla(k) {
+  if (/^\d$/.test(k)) {
+    if (CALC.fresh || CALC.entry === '0') { CALC.entry = k; CALC.fresh = false; }
+    else if (CALC.entry.replace(/[^\d]/g, '').length < 9) CALC.entry += k;
+  } else if (k === '00') {
+    if (CALC.fresh || CALC.entry === '0') { CALC.entry = '0'; CALC.fresh = false; }
+    else if (CALC.entry.replace(/[^\d]/g, '').length < 8) CALC.entry += '00';
+  } else if (k === ',') {
+    if (CALC.fresh) { CALC.entry = '0.'; CALC.fresh = false; }
+    else if (!CALC.entry.includes('.')) CALC.entry += '.';
+  } else if (k === 'C') {
+    calcReset();
+  } else if (k === 'del') {
+    if (CALC.fresh) { CALC.entry = '0'; }
+    else {
+      CALC.entry = CALC.entry.slice(0, -1);
+      if (!CALC.entry || CALC.entry === '-') CALC.entry = '0';
+    }
+  } else if (k === '=') {
+    if (CALC.acc !== null && CALC.op) {
+      CALC.acc = r2(aplicar(CALC.acc, calcVal(), CALC.op));
+      CALC.entry = String(CALC.acc);
+    }
+    CALC.op = null; CALC.acc = null; CALC.fresh = true;
+  } else {
+    const v = calcVal();
+    if (CALC.acc === null) CALC.acc = v;
+    else if (!CALC.fresh) CALC.acc = r2(aplicar(CALC.acc, v, CALC.op));
+    CALC.op = k;
+    CALC.fresh = true;
+    CALC.entry = String(CALC.acc);
+  }
+  renderCalc();
+}
+
+function listaTotal() { return r2(S.lista.items.reduce((a, i) => a + (Number(i.precio) || 0), 0)); }
+function montoACobrar() { return S.lista.items.length ? listaTotal() : r2(calcVal()); }
+
+function listaAgregar(precio, nota, prodId) {
+  const p = r2(precio);
+  if (!p) { toast('Poné un monto'); return; }
+  S.lista.items.push({ id: uid(), precio: p, nota: nota || '', prodId: prodId || null });
+  if (prodId) {
+    const prod = S.productos.find((x) => x.id === prodId);
+    if (prod) prod.usos = (Number(prod.usos) || 0) + 1;
+  }
+  save();
+  renderCalc();
+}
 
 function renderCalc() {
-  const total = calcTotal();
-  $('#calcTotal').textContent = fmt(total);
-  const n = S.calc.items.length;
-  $('#calcCount').textContent = n === 1 ? '1 producto' : n + ' productos';
+  $('#calcDisp').textContent = '$' + fmtEntry();
+  const opLine = (CALC.acc !== null && CALC.op) ? numTxt(CALC.acc) + ' ' + CALC.op : '';
+  $('#calcOpLine').textContent = opLine || '\u00A0';
+
+  $('#calcAviso').hidden = S.caja.abierta;
+
+  const chips = $('#calcProds');
+  const prods = S.productos.slice()
+    .sort((a, b) => (Number(b.usos) || 0) - (Number(a.usos) || 0) || a.nombre.localeCompare(b.nombre, 'es'))
+    .slice(0, 12);
+  chips.innerHTML = prods.length
+    ? prods.map((p) => `<button class="chip" data-add-prod="${p.id}">${esc(p.nombre)} <span class="precio">${fmt(p.precio)}</span></button>`).join('')
+    : '<span class="muted small">Cargá tus productos en la pestaña Productos y después los tocás acá.</span>';
 
   const cont = $('#calcItems');
-  if (!n) {
-    cont.innerHTML = '<div class="empty">Escribí un precio y tocá “Sumar”. El total se va armando solo.</div>';
+  if (!S.lista.items.length) {
+    cont.innerHTML = '';
   } else {
-    cont.innerHTML = S.calc.items.map((i) => `
+    cont.innerHTML = S.lista.items.map((i) => `
       <div class="item">
-        <div class="grow">
-          <div class="t1">${fmt(i.precio)}</div>
-          ${i.nota ? '<div class="t2">' + esc(i.nota) + '</div>' : ''}
-        </div>
+        <button class="grow tagbtn" data-tag="${i.id}" style="border:0;background:none;text-align:left;font:inherit;padding:0;cursor:pointer">
+          <div class="t1">${i.nota ? esc(i.nota) : '<span class="muted">＋ qué es</span>'}</div>
+          <div class="t2">${fmt(i.precio)}</div>
+        </button>
         <button class="x" data-del-item="${i.id}" aria-label="Sacar">✕</button>
       </div>`).join('');
   }
 
-  const hist = $('#calcHist');
-  if (!S.calc.hist.length) {
-    hist.innerHTML = '<div class="empty">Cuando cobres una compra queda acá el total.</div>';
-  } else {
-    hist.innerHTML = S.calc.hist.slice().reverse().slice(0, 15).map((h) => `
-      <div class="item">
-        <div class="grow">
-          <div class="t1">${fmt(h.total)}</div>
-          <div class="t2">${fechaCorta(h.fecha)} · ${h.hora} · ${h.cantidad} ${h.cantidad === 1 ? 'producto' : 'productos'}</div>
-        </div>
-        <button class="x" data-hist="${h.id}" aria-label="Volver a usar" title="Volver a usar">↺</button>
-      </div>`).join('');
+  const total = montoACobrar();
+  $('#calcTotal').textContent = fmt(total);
+  const n = S.lista.items.length;
+  $('#calcCount').textContent = n ? (n === 1 ? '1 cosa' : n + ' cosas') : 'lo que escribiste';
+}
+
+function cobrar(medio) {
+  if (!S.caja.abierta) {
+    toast('Primero abrí la caja');
+    setTab('caja');
+    return;
   }
-}
+  const total = montoACobrar();
+  if (!total) { toast('Poné un monto o sumá algo'); return; }
 
-function calcAgregar(nota) {
-  const v = parseMoney($('#calcInput').value);
-  if (!v) { toast('Poné un precio'); return; }
-  S.calc.items.push({ id: uid(), precio: v, nota: nota || '' });
-  $('#calcInput').value = '';
-  save(); renderCalc();
-  $('#calcInput').focus();
-}
+  const items = S.lista.items.length
+    ? S.lista.items.slice()
+    : [{ id: uid(), precio: total, nota: '' }];
+  const nota = items.map((i) => i.nota).filter(Boolean).join(', ');
 
-function calcCobrar() {
-  const total = calcTotal();
-  if (!total) { toast('No hay nada sumado'); return; }
-  S.calc.hist.push({ id: uid(), total, cantidad: S.calc.items.length, fecha: fechaISO(), hora: horaCorta() });
-  if (S.calc.hist.length > 60) S.calc.hist = S.calc.hist.slice(-60);
-  S.vuelto.total = numTxt(total);
-  S.calc.items = [];
+  S.caja.movs.push({ id: uid(), tipo: 'venta', monto: total, medio, nota, items, hora: horaCorta() });
+  S.lista.items = [];
+  calcReset();
   save();
-  setTab('vuelto');
-  toast('Total ' + fmt(total) + ' · cargado en Vuelto');
+  render();
+  if (medio === 'efectivo') abrirVuelto(total);
+  else toast('Venta cargada · ' + fmt(total));
+}
+
+function abrirVuelto(total) {
+  const chips = [];
+  chips.push({ label: 'Justo', val: total });
+  [500, 1000, 2000, 5000, 10000, 20000].forEach((r) => {
+    const v = Math.ceil(total / r) * r;
+    if (v > total && !chips.some((c) => c.val === v)) chips.push({ label: fmt(v), val: v });
+  });
+
+  abrirSheet(`
+    <h3>Vuelto</h3>
+    <div class="vuelto-cobrado">Cobraste ${fmt(total)} en efectivo.</div>
+    <label class="lbl" for="vPago">¿Con cuánto te paga?</label>
+    <input class="input big" id="vPago" inputmode="numeric" placeholder="0" autocomplete="off">
+    <div class="chips" id="vChips">
+      ${chips.slice(0, 6).map((c) => '<button class="chip" data-pago="' + c.val + '">' + c.label + '</button>').join('')}
+    </div>
+    <div class="vuelto" id="vVuelto">$0</div>
+    <div class="bills" id="vBills"></div>
+    <button class="btn primary wide" data-close="1">Listo</button>
+  `);
+
+  const pintar = () => {
+    const pago = parseMoney($('#vPago').value);
+    const el = $('#vVuelto');
+    const bills = $('#vBills');
+    if (!pago) {
+      el.textContent = fmt(0);
+      el.classList.remove('neg');
+      bills.innerHTML = '';
+      return;
+    }
+    const v = r2(pago - total);
+    if (v < 0) {
+      el.textContent = fmt(-v);
+      el.classList.add('neg');
+      bills.innerHTML = '<span class="bill">Falta plata</span>';
+      return;
+    }
+    el.classList.remove('neg');
+    el.textContent = fmt(v);
+    bills.innerHTML = v > 0
+      ? billetesSugeridos(v).map((b) => '<span class="bill">' + (b.d === 'monedas' ? fmt(b.n) + ' en monedas' : fmt(b.d) + ' x ' + b.n) + '</span>').join('')
+      : '<span class="bill">Justo, sin vuelto</span>';
+  };
+
+  $('#vPago').addEventListener('input', pintar);
+  $('#vChips').addEventListener('click', (e) => {
+    const v = e.target.dataset.pago;
+    if (!v) return;
+    $('#vPago').value = numTxt(v);
+    pintar();
+  });
+}
+
+function billetesSugeridos(monto) {
+  let resto = Math.round(monto);
+  const out = [];
+  [20000, 10000, 2000, 1000, 500, 200, 100, 50, 20, 10].forEach((d) => {
+    const n = Math.floor(resto / d);
+    if (n > 0) { out.push({ d, n }); resto -= n * d; }
+  });
+  if (resto > 0) out.push({ d: 'monedas', n: resto });
+  return out;
+}
+
+/* ---------- elegir qué es cada monto ---------- */
+function elegirProducto(itemId) {
+  const item = S.lista.items.find((i) => i.id === itemId);
+  if (!item) return;
+
+  abrirSheet(`
+    <h3>¿Qué es este monto?</h3>
+    <input class="input" id="epBuscar" placeholder="Buscar o escribir el nombre" value="${esc(item.nota || '')}" autocomplete="off">
+    <div class="chips" id="epProds"></div>
+    <div class="row2">
+      <button class="btn ghost" data-close="1">Cancelar</button>
+      <button class="btn primary" id="epOk">Guardar</button>
+    </div>
+  `);
+
+  const pintar = (todos) => {
+    const q = todos ? '' : ($('#epBuscar').value || '').trim().toLowerCase();
+    const list = S.productos
+      .filter((p) => !q || p.nombre.toLowerCase().includes(q))
+      .slice(0, 20);
+    $('#epProds').innerHTML = list.length
+      ? list.map((p) => `<button class="chip" data-ep="${p.id}">${esc(p.nombre)}</button>`).join('')
+      : '<span class="muted small">No hay productos con ese nombre. Escribilo y tocá Guardar.</span>';
+  };
+  pintar(true);
+
+  $('#epBuscar').addEventListener('input', () => pintar(false));
+  $('#epProds').addEventListener('click', (e) => {
+    const id = e.target.dataset.ep;
+    if (!id) return;
+    const p = S.productos.find((x) => x.id === id);
+    if (!p) return;
+    item.nota = p.nombre;
+    item.prodId = p.id;
+    p.usos = (Number(p.usos) || 0) + 1;
+    save(); cerrarSheet(); renderCalc();
+    toast(p.nombre);
+  });
+  $('#epOk').addEventListener('click', () => {
+    item.nota = ($('#epBuscar').value || '').trim();
+    item.prodId = null;
+    save(); cerrarSheet(); renderCalc();
+  });
 }
 
 /* ---------- productos + fotos ---------- */
@@ -519,45 +697,46 @@ function productosFiltrados() {
   return list.filter((p) => p.nombre.toLowerCase().includes(q));
 }
 
+async function pintarFotos(scope) {
+  const slots = Array.from(scope.querySelectorAll('[data-foto]'));
+  for (const slot of slots) {
+    const id = slot.dataset.foto;
+    let url = fotoURL.get(id);
+    if (!url) {
+      const blob = await fotoGet(id);
+      if (!blob) continue;
+      url = URL.createObjectURL(blob);
+      fotoURL.set(id, url);
+    }
+    const img = document.createElement('img');
+    img.className = slot.className;
+    img.src = url;
+    img.alt = '';
+    slot.replaceWith(img);
+  }
+}
+
 async function renderProductos() {
   const list = productosFiltrados();
   const cont = $('#prodList');
   $('#prodVacio').hidden = S.productos.length > 0;
 
   if (!list.length) {
-    cont.innerHTML = S.productos.length
-      ? '<div class="empty">No hay nada con ese nombre.</div>'
-      : '';
+    cont.innerHTML = S.productos.length ? '<div class="empty">No hay nada con ese nombre.</div>' : '';
     return;
   }
 
   cont.innerHTML = list.map((p) => `
     <div class="item" data-prod="${p.id}">
-      <span class="thumb ph" data-thumb="${p.id}">${esc((p.nombre || "?").trim().charAt(0).toUpperCase())}</span>
-      <div class="grow">
+      ${p.tieneFoto ? `<span class="thumb ph" data-foto="${p.id}">${esc((p.nombre || '?').trim().charAt(0).toUpperCase())}</span>` : `<span class="thumb ph">${esc((p.nombre || '?').trim().charAt(0).toUpperCase())}</span>`}
+      <button class="grow" data-edit-prod="${p.id}" style="border:0;background:none;text-align:left;font:inherit;padding:0;cursor:pointer">
         <div class="t1">${esc(p.nombre)}</div>
         <div class="t2">${fmt(p.precio)}</div>
-      </div>
-      <button class="x" data-edit-prod="${p.id}" aria-label="Editar">✎</button>
+      </button>
+      <button class="btn green sm" data-add-prod="${p.id}" aria-label="Sumar a la lista">＋</button>
     </div>`).join('');
 
-  for (const p of list) {
-    if (!p.tieneFoto) continue;
-    const slot = cont.querySelector('[data-thumb="' + p.id + '"]');
-    if (!slot) continue;
-    let url = fotoURL.get(p.id);
-    if (!url) {
-      const blob = await fotoGet(p.id);
-      if (!blob) continue;
-      url = URL.createObjectURL(blob);
-      fotoURL.set(p.id, url);
-    }
-    const img = document.createElement('img');
-    img.className = 'thumb';
-    img.src = url;
-    img.alt = p.nombre;
-    slot.replaceWith(img);
-  }
+  pintarFotos(cont);
 }
 
 let fotoPendiente = null;
@@ -570,7 +749,7 @@ function sheetProducto(id) {
     <label class="lbl" for="pNombre">Nombre</label>
     <input class="input" id="pNombre" autocomplete="off" value="${p ? esc(p.nombre) : ''}" placeholder="Ej: Coca 1,5 L">
     <label class="lbl" for="pPrecio">Precio</label>
-    <input class="input big" id="pPrecio" inputmode="decimal" autocomplete="off" value="${p ? p.precio : ''}" placeholder="0">
+    <input class="input big" id="pPrecio" inputmode="numeric" autocomplete="off" value="${p ? numTxt(p.precio) : ''}" placeholder="0">
     <label class="lbl">Foto (opcional)</label>
     <div class="add-row" style="align-items:center">
       <span class="thumb ph" id="pFotoPrev">Foto</span>
@@ -592,9 +771,8 @@ function sheetProducto(id) {
       const prev = $('#pFotoPrev');
       if (!prev) return;
       const img = document.createElement('img');
-      img.className = 'thumb'; img.src = url; img.alt = p.nombre;
+      img.className = 'thumb'; img.src = url; img.id = 'pFotoPrev';
       prev.replaceWith(img);
-      img.id = 'pFotoPrev';
     });
   }
 
@@ -611,84 +789,21 @@ function sheetProducto(id) {
       if (fotoPendiente === 'quitar') { p.tieneFoto = false; await fotoDel(p.id); }
       else if (fotoPendiente) { await fotoPut(p.id, fotoPendiente); p.tieneFoto = true; fotoURL.delete(p.id); }
     } else {
-      const nuevo = { id: uid(), nombre, precio, tieneFoto: false };
+      const nuevo = { id: uid(), nombre, precio, tieneFoto: false, usos: 0 };
       if (fotoPendiente && fotoPendiente !== 'quitar') { await fotoPut(nuevo.id, fotoPendiente); nuevo.tieneFoto = true; }
       S.productos.push(nuevo);
     }
     fotoPendiente = null;
-    save(); cerrarSheet(); renderProductos();
+    save(); cerrarSheet(); renderProductos(); renderCalc();
     toast('Guardado');
   });
 
   if ($('#pDel')) $('#pDel').addEventListener('click', async () => {
     S.productos = S.productos.filter((x) => x.id !== p.id);
     await fotoDel(p.id);
-    save(); cerrarSheet(); renderProductos();
+    save(); cerrarSheet(); renderProductos(); renderCalc();
     toast('Producto eliminado');
   });
-}
-
-/* ---------- vuelto ---------- */
-function vueltoCalc() {
-  const total = parseMoney(S.vuelto.total);
-  const pago = parseMoney(S.vuelto.pago);
-  return { total, pago, vuelto: Math.round((pago - total) * 100) / 100 };
-}
-
-function billetesSugeridos(monto) {
-  let resto = Math.round(monto);
-  const out = [];
-  [20000, 10000, 2000, 1000, 500, 200, 100, 50, 20, 10].forEach((d) => {
-    const n = Math.floor(resto / d);
-    if (n > 0) { out.push({ d, n }); resto -= n * d; }
-  });
-  if (resto > 0) out.push({ d: 'monedas', n: resto });
-  return out;
-}
-
-function pintarVuelto() {
-  const { total, pago, vuelto } = vueltoCalc();
-  const el = $('#vVuelto');
-  const det = $('#vDetalle');
-  const bills = $('#vBilletes');
-
-  if (!pago) {
-    el.classList.remove('neg');
-    el.textContent = fmt(0);
-    det.textContent = total ? 'Poné con cuánto te pagan.' : 'Poné el total y con cuánto te pagan.';
-    bills.innerHTML = '';
-    return;
-  }
-  if (vuelto < 0) {
-    el.textContent = fmt(-vuelto);
-    el.classList.add('neg');
-    det.textContent = 'Falta plata: no alcanza con lo que te dieron.';
-    bills.innerHTML = '';
-    return;
-  }
-  el.classList.remove('neg');
-  el.textContent = fmt(vuelto);
-  det.textContent = total ? 'De ' + fmt(pago) + ' por ' + fmt(total) : '';
-  bills.innerHTML = vuelto > 0
-    ? billetesSugeridos(vuelto).map((b) => '<span class="bill">' + (b.d === 'monedas' ? fmt(b.n) + ' en monedas' : fmt(b.d) + ' x ' + b.n) + '</span>').join('')
-    : '<span class="bill">Justo, sin vuelto</span>';
-}
-
-function renderVuelto() {
-  $('#vTotal').value = S.vuelto.total || '';
-  $('#vPago').value = S.vuelto.pago || '';
-  const { total } = vueltoCalc();
-
-  const chips = [];
-  chips.push({ label: 'Justo', val: total });
-  [500, 1000, 2000, 5000, 10000, 20000].forEach((r) => {
-    const v = Math.ceil(total / r) * r;
-    if (v > total && !chips.some((c) => c.val === v)) chips.push({ label: fmt(v), val: v });
-  });
-  $('#vChips').innerHTML = chips.filter((c) => c.val > 0).slice(0, 6)
-    .map((c) => '<button class="chip" data-pago="' + c.val + '">' + c.label + '</button>').join('');
-
-  pintarVuelto();
 }
 
 /* ---------- turno ---------- */
@@ -779,21 +894,35 @@ function textoFaltantes() {
   return 'Faltantes para reponer (' + fechaCorta(fechaISO()) + '):\n' + lista.map((f) => '• ' + f.nombre + (f.nota ? ' (' + f.nota + ')' : '')).join('\n');
 }
 
+/* ---------- cómo se usa ---------- */
+function abrirAyuda() {
+  abrirSheet(`
+    <h3>Cómo se usa</h3>
+    <ol class="pasos">
+      <li><b>Abrí la caja</b> con la plata del arranque.</li>
+      <li><b>Cada venta:</b> tocás “＋ Nueva venta”, escribís el monto o tocás el producto, y “Cobrar efectivo”. Ahí te dice el vuelto.</li>
+      <li><b>Al final del día:</b> “Contar y cerrar”, contás los billetes y te dice si falta o sobra.</li>
+    </ol>
+    <p class="muted small">La calculadora también hace cuentas sueltas: sumás, restás, multiplicás y dividís sin que quede nada en la caja.</p>
+    <button class="btn primary wide" data-close="1">Entendido</button>
+  `);
+}
+
 /* ---------- datos y respaldo ---------- */
 function sheetDatos() {
   abrirSheet(`
     <h3>Datos de la app</h3>
     <p class="muted small">Todo queda guardado en este teléfono, sin internet. Si cambiás de teléfono, copiá el respaldo y pegalo en el nuevo.</p>
+    <button class="btn ghost wide" id="dTutorial">Cómo se usa</button>
     <button class="btn ghost wide" id="dCopiar">Copiar respaldo</button>
     <label class="lbl" for="dTexto">Restaurar desde un respaldo</label>
-    <textarea class="textarea" id="dTexto" style="min-height:120px" placeholder="Pegá acá el respaldo y tocá Restaurar"></textarea>
+    <textarea class="textarea" id="dTexto" style="min-height:110px" placeholder="Pegá acá el respaldo y tocá Restaurar"></textarea>
     <button class="btn primary wide" id="dRestaurar">Restaurar</button>
-    <button class="btn ghost wide" id="dTutorial">Ver el tutorial de nuevo</button>
     <button class="btn red wide" id="dBorrar">Borrar todo</button>
     <button class="btn ghost wide" data-close="1">Cerrar</button>
   `);
+  $('#dTutorial').addEventListener('click', () => { cerrarSheet(); abrirAyuda(); });
   $('#dCopiar').addEventListener('click', () => copiar(JSON.stringify(S), 'Respaldo copiado'));
-  $('#dTutorial').addEventListener('click', () => { cerrarSheet(); abrirTutorial(false); });
   $('#dRestaurar').addEventListener('click', () => {
     const txt = $('#dTexto').value.trim();
     if (!txt) { toast('Pegá el respaldo'); return; }
@@ -801,6 +930,7 @@ function sheetDatos() {
       const d = JSON.parse(txt);
       if (!d || typeof d !== 'object' || !d.caja) throw new Error('formato');
       S = Object.assign(defaultState(), d);
+      if (!S.lista) S.lista = { items: [], hist: [] };
       save(); cerrarSheet(); render();
       toast('Restaurado');
     } catch (e) { toast('Ese respaldo no se entiende'); }
@@ -814,98 +944,21 @@ function sheetDatos() {
   });
 }
 
-/* ---------- tutorial de bienvenida ---------- */
-const ONB_KEY = 'negocio-onb-v1';
-
-const ONB_ICONOS = {
-  tienda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 10.2V20h15.6v-9.8"/><path d="M2.8 10.2 4.7 4.3h14.6l1.9 5.9a2.9 2.9 0 0 1-5.8 0 2.9 2.9 0 0 1-5.8 0 2.9 2.9 0 0 1-5.8 0Z"/><path d="M9.6 20v-5.2h4.8V20"/></svg>',
-  caja: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9.2 8.5h5.6M9.2 12.2h5.6"/></svg>',
-  compra: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h2.2l2.2 10.3a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.95-1.55L21 8.2H6"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>',
-  prod: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.4V4.2h8.2l9.3 9.3-8 8-9.5-9.1z"/><circle cx="7.6" cy="8.6" r="1.5"/></svg>',
-  turno: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9.2 4.5V3.2h5.6v1.3"/><path d="M8.8 10.4h6.4M8.8 14h4.6"/></svg>'
-};
-
-const ONB_PANTALLAS = [
-  {
-    ico: 'tienda',
-    t: 'Esta app es tu caja y tu turno',
-    d: 'Acá llevás la plata del día y todo lo que pasa en el local. Anda sin internet y lo que cargás queda guardado en el teléfono.'
-  },
-  {
-    ico: 'caja',
-    t: 'La Caja',
-    d: 'Abrís la caja con el efectivo del arranque y cargás cada venta o egreso. Al cerrar contás los billetes y la app te dice si falta o sobra.'
-  },
-  {
-    ico: 'compra',
-    t: 'Compra y vuelto',
-    d: 'En Compra sumás los precios y ves el total. En Vuelto ponés cuánto te pagan y te dice cuánto devolver, con qué billetes.'
-  },
-  {
-    ico: 'prod',
-    t: 'Los productos',
-    d: 'Cargás cada cosa con su precio y una foto. Después la tocás y se suma sola al total de la compra.'
-  },
-  {
-    ico: 'turno',
-    t: 'El turno',
-    d: 'Anotá lo que falta reponer, tildá el checklist y dejá notas para el que entra después.'
-  }
-];
-
-let onbIdx = 0;
-let onbForzado = false;
-
-function tutorialCorresponde() {
-  const q = new URLSearchParams(location.search).get('onb');
-  if (q === '1') return true;
-  try { return !localStorage.getItem(ONB_KEY); } catch (e) { return false; }
-}
-
-function abrirTutorial(forzado) {
-  onbIdx = 0;
-  onbForzado = !!forzado;
-  pintarTutorial();
-  $('#onb').hidden = false;
-  document.body.style.overflow = 'hidden';
-}
-
-function pintarTutorial() {
-  const p = ONB_PANTALLAS[onbIdx];
-  $('#onbStep').textContent = (onbIdx + 1) + ' de ' + ONB_PANTALLAS.length;
-  $('#onbIco').innerHTML = ONB_ICONOS[p.ico] || '';
-  $('#onbTitle').textContent = p.t;
-  $('#onbText').textContent = p.d;
-  $('#onbDots').innerHTML = ONB_PANTALLAS
-    .map((_, i) => '<span class="onb-dot' + (i === onbIdx ? ' on' : '') + '"></span>').join('');
-  $('#onbNext').textContent = onbIdx === ONB_PANTALLAS.length - 1 ? 'Listo' : 'Siguiente';
-}
-
-function cerrarTutorial(marcarVisto) {
-  $('#onb').hidden = true;
-  document.body.style.overflow = '';
-  if (marcarVisto && !onbForzado) {
-    try { localStorage.setItem(ONB_KEY, '1'); } catch (e) { /* sigue sin guardar */ }
-  }
-  onbIdx = 0;
-}
-
-function tutorialSiguiente() {
-  if (onbIdx < ONB_PANTALLAS.length - 1) {
-    onbIdx++;
-    pintarTutorial();
-    return;
-  }
-  cerrarTutorial(true);
-}
-
 /* ---------- eventos ---------- */
 function init() {
   $$('.nav-b').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
   $('#btnAbrir').addEventListener('click', abrirCaja);
-  $('#btnVenta').addEventListener('click', () => sheetMovimiento('venta'));
-  $('#btnEgreso').addEventListener('click', () => sheetMovimiento('egreso'));
+  $('#aperturaInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') abrirCaja(); });
+  $('#aperturaChips').addEventListener('click', (e) => {
+    const v = e.target.dataset.ap;
+    if (v === undefined) return;
+    $('#aperturaInput').value = v === '0' ? '0' : numTxt(v);
+    $('#aperturaInput').focus();
+  });
+  $('#btnVenta').addEventListener('click', () => { setTab('calc'); });
+  $('#btnIrCaja').addEventListener('click', () => setTab('caja'));
+  $('#btnEgreso').addEventListener('click', sheetEgreso);
   $('#btnCerrar').addEventListener('click', abrirCierre);
   $('#btnDatos').addEventListener('click', sheetDatos);
 
@@ -916,57 +969,67 @@ function init() {
     save(); render();
   });
 
-  $('#btnCalcAdd').addEventListener('click', () => calcAgregar(''));
-  $('#calcInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') calcAgregar(''); });
-  $('#btnCalcCobrar').addEventListener('click', calcCobrar);
-  $('#btnCalcVaciar').addEventListener('click', () => {
-    if (!S.calc.items.length) return;
-    if (!confirm('¿Vaciar la lista?')) return;
-    S.calc.items = []; save(); renderCalc();
+  /* calculadora */
+  $('#calcKeys').addEventListener('click', (e) => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    calcTecla(k);
+  });
+  $('#btnSumar').addEventListener('click', () => {
+    const v = calcVal();
+    if (!v) { toast('Escribí un monto'); return; }
+    listaAgregar(v, '', null);
+    calcReset();
+    renderCalc();
+    toast('Sumado a la lista');
   });
   $('#calcItems').addEventListener('click', (e) => {
-    const id = e.target.dataset.delItem;
+    const del = e.target.closest('[data-del-item]');
+    if (del) {
+      S.lista.items = S.lista.items.filter((i) => i.id !== del.dataset.delItem);
+      save(); renderCalc();
+      return;
+    }
+    const tag = e.target.closest('[data-tag]');
+    if (tag) elegirProducto(tag.dataset.tag);
+  });
+  $('#calcProds').addEventListener('click', (e) => {
+    const id = e.target.closest('[data-add-prod]') && e.target.closest('[data-add-prod]').dataset.addProd;
     if (!id) return;
-    S.calc.items = S.calc.items.filter((i) => i.id !== id);
+    const p = S.productos.find((x) => x.id === id);
+    if (!p) return;
+    listaAgregar(p.precio, p.nombre, p.id);
+    toast(p.nombre + ' · ' + fmt(p.precio));
+  });
+  $('#btnCobrarEf').addEventListener('click', () => cobrar('efectivo'));
+  $('#btnCobrarTr').addEventListener('click', () => cobrar('transferencia'));
+  $('#btnVaciar').addEventListener('click', () => {
+    if (!S.lista.items.length) { calcReset(); renderCalc(); return; }
+    if (!confirm('¿Vaciar la lista?')) return;
+    S.lista.items = [];
+    calcReset();
     save(); renderCalc();
   });
-  $('#calcHist').addEventListener('click', (e) => {
-    const id = e.target.dataset.hist;
-    if (!id) return;
-    const h = S.calc.hist.find((x) => x.id === id);
-    if (!h) return;
-    $('#calcInput').value = h.total;
-    toast('Total cargado');
-  });
 
+  /* productos */
   $('#btnProdNuevo').addEventListener('click', () => sheetProducto(null));
   $('#prodBuscar').addEventListener('input', () => renderProductos());
   $('#prodList').addEventListener('click', (e) => {
-    const ed = e.target.dataset.editProd;
-    if (ed) { sheetProducto(ed); return; }
+    const add = e.target.closest('[data-add-prod]');
+    if (add) {
+      const p = S.productos.find((x) => x.id === add.dataset.addProd);
+      if (!p) return;
+      listaAgregar(p.precio, p.nombre, p.id);
+      toast(p.nombre + ' sumado');
+      return;
+    }
+    const ed = e.target.closest('[data-edit-prod]');
+    if (ed) { sheetProducto(ed.dataset.editProd); return; }
     const row = e.target.closest('[data-prod]');
-    if (!row) return;
-    const p = S.productos.find((x) => x.id === row.dataset.prod);
-    if (!p) return;
-    S.calc.items.push({ id: uid(), precio: p.precio, nota: p.nombre });
-    save();
-    toast(p.nombre + ' sumado al total');
+    if (row) sheetProducto(row.dataset.prod);
   });
 
-  ['vTotal', 'vPago'].forEach((id) => {
-    $('#' + id).addEventListener('input', (e) => {
-      S.vuelto[id === 'vTotal' ? 'total' : 'pago'] = e.target.value;
-      save();
-      pintarVuelto();
-    });
-  });
-  $('#vChips').addEventListener('click', (e) => {
-    const v = e.target.dataset.pago;
-    if (!v) return;
-    S.vuelto.pago = String(v);
-    save(); renderVuelto();
-  });
-
+  /* turno */
   $('#turnoSeg').addEventListener('click', (e) => {
     const s = e.target.dataset.seg;
     if (!s) return;
@@ -1050,13 +1113,8 @@ function init() {
     if (e.target.dataset && e.target.dataset.close) cerrarSheet();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (!$('#onb').hidden) { cerrarTutorial(true); return; }
-    cerrarSheet();
+    if (e.key === 'Escape') cerrarSheet();
   });
-
-  $('#onbNext').addEventListener('click', tutorialSiguiente);
-  $('#onbSkip').addEventListener('click', () => cerrarTutorial(true));
 
   // día nuevo: si la caja quedó cerrada de otro día, pasa a hoy
   if (!S.caja.abierta && S.caja.fecha !== fechaISO()) {
@@ -1066,8 +1124,12 @@ function init() {
 
   setTab('caja');
 
-  if (tutorialCorresponde()) {
-    abrirTutorial(new URLSearchParams(location.search).get('onb') === '1');
+  const forzado = new URLSearchParams(location.search).get('onb') === '1';
+  let visto = false;
+  try { visto = !!localStorage.getItem(ONB_KEY); } catch (e) { visto = true; }
+  if (forzado || !visto) {
+    if (!forzado) { try { localStorage.setItem(ONB_KEY, '1'); } catch (e) { /* nada */ } }
+    abrirAyuda();
   }
 }
 
