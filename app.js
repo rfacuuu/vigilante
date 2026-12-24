@@ -147,6 +147,7 @@ let TAB = 'caja';
 
 function setTab(t) {
   TAB = t;
+  document.body.classList.toggle('calc-on', t === 'calc');
   $$('.tab').forEach((el) => { el.hidden = el.id !== 'tab-' + t; });
   $$('.nav-b').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   render();

@@ -94,7 +94,7 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
 .btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
 .btn.link{background:transparent;border:0;color:var(--ink-2);text-decoration:underline;min-height:44px;font-weight:600}
 .btn.wide{width:100%;margin-top:10px}
-.btn.tall{min-height:60px;font-size:18px}
+.btn.tall{min-height:56px;font-size:17px}
 .btn.sm{min-height:42px;padding:8px 14px;font-size:15px}
 
 /* lists */
@@ -138,13 +138,13 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
 .chip .precio{color:var(--ink-2);font-weight:600}
 
 /* calculadora */
-.calc-top{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
-.calc-disp{font-size:34px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc-top{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 16px;margin-bottom:8px}
+.calc-disp{font-size:30px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .calc-op{font-size:14px;color:var(--ink-2);text-align:right;min-height:18px;font-variant-numeric:tabular-nums}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 6px}
 .keys button{
   font:inherit;font-size:24px;font-weight:650;border:1px solid var(--line);background:#fff;
-  border-radius:14px;min-height:52px;cursor:pointer;color:var(--ink);
+  border-radius:14px;min-height:48px;cursor:pointer;color:var(--ink);
 }
 .keys button:active{background:#f1ede4}
 .keys .k-fn{background:#efeae0;color:var(--ink-2);font-size:20px}
@@ -154,9 +154,15 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
   display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
   background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 16px;
 }
-.acciones{position:sticky;bottom:calc(var(--nav-h) + 6px);background:var(--bg);padding:6px 0 0;margin-top:4px;z-index:10}
-.acciones .btn.link{margin-top:0;min-height:36px;font-size:14px}
-.lista-scroll{max-height:132px;overflow:auto}
+.acciones{margin-top:2px}
+.lista-scroll{overflow:auto}
+.total-n{display:flex;flex-direction:column;align-items:flex-end;gap:0;font-size:13px;color:var(--ink-2)}
+.total-n .btn.link{min-height:22px;font-size:13px;padding:0;margin:0}
+body.calc-on{display:flex;flex-direction:column;min-height:100dvh}
+body.calc-on main{flex:1 1 auto;min-height:0;display:flex;padding-bottom:var(--nav-h)}
+body.calc-on #tab-calc{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;width:100%}
+body.calc-on #calcItems{flex:1 1 auto;min-height:0;max-height:none}
+body.calc-on .keys{margin-top:0}
 .total-l{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2)}
 .total-v{font-size:30px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1}
 .total-n{font-size:14px;color:var(--ink-2);padding-bottom:6px}
