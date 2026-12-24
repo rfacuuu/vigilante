@@ -788,10 +788,12 @@ function sheetDatos() {
     <label class="lbl" for="dTexto">Restaurar desde un respaldo</label>
     <textarea class="textarea" id="dTexto" style="min-height:120px" placeholder="Pegá acá el respaldo y tocá Restaurar"></textarea>
     <button class="btn primary wide" id="dRestaurar">Restaurar</button>
+    <button class="btn ghost wide" id="dTutorial">Ver el tutorial de nuevo</button>
     <button class="btn red wide" id="dBorrar">Borrar todo</button>
     <button class="btn ghost wide" data-close="1">Cerrar</button>
   `);
   $('#dCopiar').addEventListener('click', () => copiar(JSON.stringify(S), 'Respaldo copiado'));
+  $('#dTutorial').addEventListener('click', () => { cerrarSheet(); abrirTutorial(false); });
   $('#dRestaurar').addEventListener('click', () => {
     const txt = $('#dTexto').value.trim();
     if (!txt) { toast('Pegá el respaldo'); return; }
@@ -810,6 +812,91 @@ function sheetDatos() {
     save(); cerrarSheet(); render();
     toast('Datos borrados');
   });
+}
+
+/* ---------- tutorial de bienvenida ---------- */
+const ONB_KEY = 'negocio-onb-v1';
+
+const ONB_ICONOS = {
+  tienda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 10.2V20h15.6v-9.8"/><path d="M2.8 10.2 4.7 4.3h14.6l1.9 5.9a2.9 2.9 0 0 1-5.8 0 2.9 2.9 0 0 1-5.8 0 2.9 2.9 0 0 1-5.8 0Z"/><path d="M9.6 20v-5.2h4.8V20"/></svg>',
+  caja: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9.2 8.5h5.6M9.2 12.2h5.6"/></svg>',
+  compra: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h2.2l2.2 10.3a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.95-1.55L21 8.2H6"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>',
+  prod: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.4V4.2h8.2l9.3 9.3-8 8-9.5-9.1z"/><circle cx="7.6" cy="8.6" r="1.5"/></svg>',
+  turno: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9.2 4.5V3.2h5.6v1.3"/><path d="M8.8 10.4h6.4M8.8 14h4.6"/></svg>'
+};
+
+const ONB_PANTALLAS = [
+  {
+    ico: 'tienda',
+    t: 'Esta app es tu caja y tu turno',
+    d: 'Acá llevás la plata del día y todo lo que pasa en el local. Anda sin internet y lo que cargás queda guardado en el teléfono.'
+  },
+  {
+    ico: 'caja',
+    t: 'La Caja',
+    d: 'Abrís la caja con el efectivo del arranque y cargás cada venta o egreso. Al cerrar contás los billetes y la app te dice si falta o sobra.'
+  },
+  {
+    ico: 'compra',
+    t: 'Compra y vuelto',
+    d: 'En Compra sumás los precios y ves el total. En Vuelto ponés cuánto te pagan y te dice cuánto devolver, con qué billetes.'
+  },
+  {
+    ico: 'prod',
+    t: 'Los productos',
+    d: 'Cargás cada cosa con su precio y una foto. Después la tocás y se suma sola al total de la compra.'
+  },
+  {
+    ico: 'turno',
+    t: 'El turno',
+    d: 'Anotá lo que falta reponer, tildá el checklist y dejá notas para el que entra después.'
+  }
+];
+
+let onbIdx = 0;
+let onbForzado = false;
+
+function tutorialCorresponde() {
+  const q = new URLSearchParams(location.search).get('onb');
+  if (q === '1') return true;
+  try { return !localStorage.getItem(ONB_KEY); } catch (e) { return false; }
+}
+
+function abrirTutorial(forzado) {
+  onbIdx = 0;
+  onbForzado = !!forzado;
+  pintarTutorial();
+  $('#onb').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function pintarTutorial() {
+  const p = ONB_PANTALLAS[onbIdx];
+  $('#onbStep').textContent = (onbIdx + 1) + ' de ' + ONB_PANTALLAS.length;
+  $('#onbIco').innerHTML = ONB_ICONOS[p.ico] || '';
+  $('#onbTitle').textContent = p.t;
+  $('#onbText').textContent = p.d;
+  $('#onbDots').innerHTML = ONB_PANTALLAS
+    .map((_, i) => '<span class="onb-dot' + (i === onbIdx ? ' on' : '') + '"></span>').join('');
+  $('#onbNext').textContent = onbIdx === ONB_PANTALLAS.length - 1 ? 'Listo' : 'Siguiente';
+}
+
+function cerrarTutorial(marcarVisto) {
+  $('#onb').hidden = true;
+  document.body.style.overflow = '';
+  if (marcarVisto && !onbForzado) {
+    try { localStorage.setItem(ONB_KEY, '1'); } catch (e) { /* sigue sin guardar */ }
+  }
+  onbIdx = 0;
+}
+
+function tutorialSiguiente() {
+  if (onbIdx < ONB_PANTALLAS.length - 1) {
+    onbIdx++;
+    pintarTutorial();
+    return;
+  }
+  cerrarTutorial(true);
 }
 
 /* ---------- eventos ---------- */
@@ -962,7 +1049,14 @@ function init() {
   document.addEventListener('click', (e) => {
     if (e.target.dataset && e.target.dataset.close) cerrarSheet();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarSheet(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#onb').hidden) { cerrarTutorial(true); return; }
+    cerrarSheet();
+  });
+
+  $('#onbNext').addEventListener('click', tutorialSiguiente);
+  $('#onbSkip').addEventListener('click', () => cerrarTutorial(true));
 
   // día nuevo: si la caja quedó cerrada de otro día, pasa a hoy
   if (!S.caja.abierta && S.caja.fecha !== fechaISO()) {
@@ -971,6 +1065,10 @@ function init() {
   }
 
   setTab('caja');
+
+  if (tutorialCorresponde()) {
+    abrirTutorial(new URLSearchParams(location.search).get('onb') === '1');
+  }
 }
 
 /* ---------- service worker ---------- */

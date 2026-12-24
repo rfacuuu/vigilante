@@ -156,6 +156,22 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 </div>
 
+<div class="onb" id="onb" hidden role="dialog" aria-modal="true" aria-labelledby="onbTitle">
+  <div class="onb-head">
+    <span class="onb-step" id="onbStep">1 de 5</span>
+    <button class="onb-skip" id="onbSkip" type="button">Saltar</button>
+  </div>
+  <div class="onb-body">
+    <div class="onb-ico" id="onbIco" aria-hidden="true"></div>
+    <h2 class="onb-title" id="onbTitle"></h2>
+    <p class="onb-text" id="onbText"></p>
+  </div>
+  <div class="onb-foot">
+    <div class="onb-dots" id="onbDots"></div>
+    <button class="btn primary wide" id="onbNext" type="button">Siguiente</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <input type="file" accept="image/*" capture="environment" id="fotoInput" hidden>

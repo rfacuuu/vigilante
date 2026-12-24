@@ -195,8 +195,45 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
   max-width:88vw;text-align:center;
 }
 
+/* tutorial de bienvenida */
+.onb{
+  position:fixed;inset:0;z-index:70;
+  display:flex;flex-direction:column;gap:10px;
+  background:var(--bg);
+  padding:calc(14px + env(safe-area-inset-top)) var(--pad) calc(18px + env(safe-area-inset-bottom));
+}
+.onb-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.onb-step{font-size:12.5px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.05em}
+.onb-skip{
+  font:inherit;font-size:15px;font-weight:650;color:var(--ink-2);
+  background:#fff;border:1.5px solid var(--line);border-radius:999px;
+  padding:8px 16px;min-height:40px;cursor:pointer;
+}
+.onb-skip:active{background:#f1ede4}
+.onb-body{
+  flex:1 1 auto;min-height:0;overflow:auto;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+}
+.onb-ico{
+  width:92px;height:92px;border-radius:26px;margin-bottom:18px;
+  background:var(--green-soft);color:var(--primary);border:1px solid #cbe6d8;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+.onb-ico svg{width:46px;height:46px;display:block}
+.onb-title{font-size:24px;font-weight:750;line-height:1.2;margin:0 0 10px;max-width:20ch}
+.onb-text{font-size:17.5px;line-height:1.45;color:var(--ink-2);margin:0;max-width:32ch}
+.onb-foot{display:flex;flex-direction:column;gap:14px}
+.onb-foot .btn.wide{margin-top:0}
+.onb-dots{display:flex;gap:7px;justify-content:center;align-items:center;height:10px}
+.onb-dot{width:8px;height:8px;border-radius:50%;background:#cfc8ba;transition:width .18s ease,background .18s ease}
+.onb-dot.on{width:22px;border-radius:999px;background:var(--primary)}
+
 @media (min-width:560px){
   main{max-width:560px;margin:0 auto}
   .nav{max-width:560px;margin:0 auto;border-radius:18px 18px 0 0}
   .calc-total,.vuelto{font-size:52px}
+}
+
+@media (min-width:560px){
+  .onb{padding-left:max(var(--pad), calc(50vw - 280px));padding-right:max(var(--pad), calc(50vw - 280px))}
 }
