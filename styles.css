@@ -80,7 +80,7 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
 .add-row{display:flex;gap:8px;margin-bottom:12px;align-items:stretch}
 .add-row .input{flex:1 1 auto;min-width:0}
 .add-row .btn{flex:0 0 auto;padding:0 18px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
 
 /* buttons */
 .btn{
@@ -94,7 +94,7 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
 .btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
 .btn.link{background:transparent;border:0;color:var(--ink-2);text-decoration:underline;min-height:44px;font-weight:600}
 .btn.wide{width:100%;margin-top:10px}
-.btn.tall{min-height:56px;font-size:17px}
+.btn.tall{min-height:52px;font-size:17px}
 .btn.sm{min-height:42px;padding:8px 14px;font-size:15px}
 
 /* lists */
@@ -123,7 +123,7 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
 .empty{padding:18px;text-align:center;color:var(--ink-2);font-size:15px;border:1px dashed var(--line);border-radius:14px}
 
 /* chips */
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .chips.scroll{
   flex-wrap:nowrap;overflow-x:auto;margin:0 0 10px;padding-bottom:4px;
   scrollbar-width:none;
@@ -131,20 +131,20 @@ main{padding:14px var(--pad) calc(var(--nav-h) + 28px + env(safe-area-inset-bott
 .chips.scroll::-webkit-scrollbar{display:none}
 .chip{
   font:inherit;font-size:15px;font-weight:600;border:1.5px solid var(--line);background:#fff;
-  border-radius:999px;padding:9px 14px;cursor:pointer;white-space:nowrap;
+  border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap;
   display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;
 }
 .chip:active{background:#f1ede4}
 .chip .precio{color:var(--ink-2);font-weight:600}
 
 /* calculadora */
-.calc-top{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 16px;margin-bottom:8px}
-.calc-disp{font-size:30px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc-top{background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 16px;margin-bottom:6px}
+.calc-disp{font-size:28px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .calc-op{font-size:14px;color:var(--ink-2);text-align:right;min-height:18px;font-variant-numeric:tabular-nums}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 6px}
 .keys button{
   font:inherit;font-size:24px;font-weight:650;border:1px solid var(--line);background:#fff;
-  border-radius:14px;min-height:48px;cursor:pointer;color:var(--ink);
+  border-radius:14px;min-height:46px;cursor:pointer;color:var(--ink);
 }
 .keys button:active{background:#f1ede4}
 .keys .k-fn{background:#efeae0;color:var(--ink-2);font-size:20px}
